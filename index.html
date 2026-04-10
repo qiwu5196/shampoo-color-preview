@@ -24,7 +24,12 @@
     header h1 { font-size: 15px; font-weight: 600; color: #111; }
     header span { font-size: 12px; color: #999; }
 
-    .main { flex: 1; display: flex; }
+    .main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      height: calc(100vh - 58px);
+    }
 
     .viewer {
       flex: 1;
@@ -32,6 +37,10 @@
       padding: 32px 24px;
       background: #fff;
       transition: background 0.4s;
+      position: sticky;
+      top: 0;
+      height: calc(100vh - 58px);
+      overflow: hidden;
     }
     .bottle-container {
       position: relative;
@@ -63,18 +72,36 @@
 
     /* ── Controls ── */
     .controls {
-      width: 268px; min-width: 240px;
+      width: 312px; min-width: 280px;
       background: var(--panel-bg);
       border-left: 1px solid var(--border);
       padding: 24px 18px;
       overflow-y: auto;
-      display: flex; flex-direction: column; gap: 28px;
+      display: flex; flex-direction: column; gap: 18px;
+      height: calc(100vh - 58px);
     }
 
     .section-label {
       font-size: 10px; font-weight: 700;
       letter-spacing: 1.4px; text-transform: uppercase;
       color: #aaa; margin-bottom: 14px;
+    }
+    .panel-block {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      min-height: 0;
+    }
+    .gallery-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .gallery-scroll {
+      overflow-y: auto;
+      max-height: 28vh;
+      padding-right: 4px;
     }
 
     .color-row {
@@ -162,15 +189,27 @@
     .thumb-logo-label { font-size:10px; color:#888; }
 
     @media (max-width: 600px) {
-      .main { flex-direction: column; }
-      .controls { width:100%; border-left:none; border-top:1px solid var(--border); gap:22px; padding:20px 16px; }
-      .viewer { padding:20px 16px; min-height:55vh; }
+      .main { flex-direction: column; height: auto; }
+      .controls {
+        width:100%; min-width:0;
+        border-left:none; border-top:1px solid var(--border);
+        gap:16px; padding:20px 16px;
+        height:auto; overflow:visible;
+      }
+      .viewer {
+        position: relative;
+        top: auto;
+        height: auto;
+        padding:20px 16px; min-height:55vh;
+      }
       .bottle-container { max-width:220px; }
       .gallery-grid { grid-template-columns:repeat(4,1fr); }
+      .gallery-scroll { max-height: none; overflow: visible; padding-right: 0; }
     }
     @media (min-width:601px) and (max-width:860px) {
       .bottle-container { max-width:260px; }
-      .controls { width:230px; }
+      .controls { width:260px; min-width:240px; }
+      .gallery-scroll { max-height: 24vh; }
     }
   </style>
 </head>
@@ -209,7 +248,7 @@
   <div class="controls">
 
     <!-- ── 颜色 ── -->
-    <div>
+    <div class="panel-block">
       <div class="section-label">颜色</div>
       <div class="color-row">
         <span class="color-name">瓶身</span>
@@ -235,7 +274,7 @@
     </div>
 
     <!-- ── LOGO controls (logo-only mode) ── -->
-    <div id="logo-controls">
+    <div id="logo-controls" class="panel-block">
       <div class="section-label">LOGO 样式</div>
       <div class="toggle-group" id="logo-style-group">
         <button class="tog-btn active" id="btn-outline">线稿</button>
@@ -254,13 +293,17 @@
     </div>
 
     <!-- ── 贴图 ── -->
-    <div>
+    <div class="panel-block gallery-panel">
       <div class="section-label">带 LOGO 贴图</div>
-      <div class="gallery-grid" id="gallery-logo"></div>
+      <div class="gallery-scroll">
+        <div class="gallery-grid" id="gallery-logo"></div>
+      </div>
     </div>
-    <div>
+    <div class="panel-block gallery-panel">
       <div class="section-label">材质贴图 <span style="font-weight:400;text-transform:none;letter-spacing:0;color:#bbb;font-size:10px;">可叠加 LOGO</span></div>
-      <div class="gallery-grid" id="gallery-texture"></div>
+      <div class="gallery-scroll">
+        <div class="gallery-grid" id="gallery-texture"></div>
+      </div>
     </div>
 
   </div>
