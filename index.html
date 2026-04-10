@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>洗发水配色预览</title>
+  <style>
+    :root { --border: #e0e0e0; --panel-bg: #fafafa; --accent: #222; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+      background: #efefef;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    header h1 { font-size: 15px; font-weight: 600; color: #111; }
+    header span { font-size: 12px; color: #999; }
+
+    .main { flex: 1; display: flex; }
+
+    .viewer {
+      flex: 1;
+      display: flex; align-items: center; justify-content: center;
+      padding: 32px 24px;
+      background: #fff;
+    }
+
+    /* SVG viewBox 595.3 × 841.9 */
+    .bottle-container {
+      position: relative;
+      width: 100%; max-width: 340px;
+      aspect-ratio: 595.3 / 841.9;
+    }
+
+    #bottle-svg {
+      position: absolute;
+      inset: 0; width: 100%; height: 100%;
+    }
+
+    /*
+      Label face: rect x=156 y=294.1 w=257.9 h=367.7
+        left   = 156/595.3   = 26.21%
+        top    = 294.1/841.9 = 34.93%
+        width  = 257.9/595.3 = 43.32%
+        height = 367.7/841.9 = 43.67%
+    */
+    #label-img, #logo-layer {
+      position: absolute;
+      left: 26.21%; top: 34.93%;
+      width: 43.32%; height: 43.67%;
+      pointer-events: none;
+    }
+
+    #label-img {
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+    }
+
+    /* LOGO layer: relative so child SVG can be absolute-positioned inside */
+    #logo-layer {
+      display: none;
+      overflow: hidden;
+    }
+
+    /* The SVG inside is positioned via JS (top + width) */
+    #logo-layer svg {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 55%;
+      height: auto;
+      transition: top 0.08s, width 0.08s;
+    }
+
+    /* ── Controls ── */
+    .controls {
+      width: 268px; min-width: 240px;
+      background: var(--panel-bg);
+      border-left: 1px solid var(--border);
+      padding: 24px 18px;
+      overflow-y: auto;
+      display: flex; flex-direction: column; gap: 28px;
+    }
+
+    .section-label {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 1.4px; text-transform: uppercase;
+      color: #aaa; margin-bottom: 14px;
+    }
+
+    /* Color rows */
+    .color-row {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 4px 0;
+    }
+    .color-row + .color-row {
+      border-top: 1px solid var(--border);
+      margin-top: 4px; padding-top: 8px;
+    }
+    .color-name { font-size: 13px; color: #333; font-weight: 500; }
+    .color-right { display: flex; align-items: center; gap: 8px; }
+    .hex-val {
+      font-size: 11px; color: #888;
+      font-family: 'SF Mono', monospace;
+      min-width: 54px; text-align: right;
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      width: 32px; height: 32px;
+      border: none; border-radius: 50%;
+      cursor: pointer; padding: 0; overflow: hidden;
+      box-shadow: 0 0 0 2px var(--border);
+      transition: box-shadow 0.15s;
+    }
+    input[type="color"]:hover { box-shadow: 0 0 0 2px #888; }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+    /* Logo-only controls (hidden in label mode) */
+    #logo-controls { display: none; flex-direction: column; gap: 0; }
+
+    /* LOGO style toggle */
+    .style-toggle {
+      display: flex; gap: 6px;
+      margin-bottom: 14px;
+    }
+    .style-btn {
+      flex: 1;
+      padding: 6px 0;
+      font-size: 12px; color: #666;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.12s;
+      text-align: center;
+    }
+    .style-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Sliders */
+    .slider-row {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-top: 1px solid var(--border);
+    }
+    .slider-name { font-size: 13px; color: #333; font-weight: 500; min-width: 30px; }
+    .slider-val { font-size: 11px; color: #888; min-width: 32px; text-align: right; }
+    input[type="range"] {
+      flex: 1; margin: 0 10px;
+      -webkit-appearance: none;
+      height: 3px;
+      background: #ddd;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px;
+      background: var(--accent);
+      border-radius: 50%;
+    }
+
+    /* Gallery */
+    .gallery-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; }
+
+    .thumb-wrap {
+      position: relative;
+      aspect-ratio: 2/3;
+      border-radius: 6px; overflow: hidden;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .thumb-wrap:hover { border-color: #aaa; }
+    .thumb-wrap.active {
+      border-color: var(--accent);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+    .thumb-wrap img {
+      width: 100%; height: 100%;
+      object-fit: cover; object-position: center 20%; display: block;
+    }
+    .thumb-num {
+      position: absolute; bottom: 5px; right: 6px;
+      font-size: 10px; color: rgba(255,255,255,0.9);
+      background: rgba(0,0,0,0.35);
+      border-radius: 3px; padding: 1px 4px;
+      pointer-events: none;
+    }
+
+    /* "纯LOGO" special tile */
+    .thumb-logo {
+      background: #f5f5f5;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 6px;
+    }
+    .thumb-logo svg { width: 52%; height: auto; }
+    .thumb-logo-label { font-size: 10px; color: #888; }
+
+    @media (max-width: 600px) {
+      .main { flex-direction: column; }
+      .controls {
+        width: 100%; border-left: none;
+        border-top: 1px solid var(--border);
+        gap: 22px; padding: 20px 16px;
+      }
+      .viewer { padding: 20px 16px; min-height: 55vh; }
+      .bottle-container { max-width: 220px; }
+      .gallery-grid { grid-template-columns: repeat(4,1fr); }
+    }
+    @media (min-width: 601px) and (max-width: 860px) {
+      .bottle-container { max-width: 260px; }
+      .controls { width: 230px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>洗发水配色预览</h1>
+  <span>点击贴图 · 调整颜色</span>
+</header>
+
+<div class="main">
+  <div class="viewer">
+    <div class="bottle-container">
+
+      <svg id="bottle-svg" viewBox="0 0 595.3 841.9" xmlns="http://www.w3.org/2000/svg">
+        <rect    id="b-front" x="206.7" y="273.1" width="232.6" height="346.7" fill="#888"/>
+        <polygon id="b-right" points="413.9 659.6 439.3 619.9 439.3 273.1 413.9 291.9 413.9 659.6" fill="#777"/>
+        <polygon id="b-left"  points="156 661.8 206.7 622.1 206.7 273.1 156 294.1 156 661.8"       fill="#777"/>
+        <rect    id="b-face"  x="156" y="294.1" width="257.9" height="367.7" fill="#888"/>
+        <polygon id="b-top"   points="413.9 294.1 156 294.1 206.7 273.1 439.3 273.1 413.9 294.1"   fill="#999"/>
+        <g id="pump-group">
+          <rect x="255.8" y="176.8" width="85"   height="109.6" rx="17.3" ry="17.3" fill="#888"/>
+          <rect x="264.1" y="149"   width="63.2"  height="27.8"                     fill="#888"/>
+          <rect x="194.7" y="149"   width="78.3"  height="13.9"                     fill="#888"/>
+        </g>
+      </svg>
+
+      <img id="label-img" src="labels/1.png" alt="贴图">
+
+      <div id="logo-layer"><!-- SVG injected by JS --></div>
+
+    </div>
+  </div>
+
+  <div class="controls">
+
+    <!-- Color pickers -->
+    <div>
+      <div class="section-label">颜色</div>
+      <div class="color-row">
+        <span class="color-name">瓶身</span>
+        <div class="color-right">
+          <span class="hex-val" id="body-hex">#888888</span>
+          <input type="color" id="body-picker" value="#888888">
+        </div>
+      </div>
+      <div class="color-row">
+        <span class="color-name">泵头</span>
+        <div class="color-right">
+          <span class="hex-val" id="pump-hex">#888888</span>
+          <input type="color" id="pump-picker" value="#888888">
+        </div>
+      </div>
+      <!-- LOGO color — only in logo-only mode -->
+      <div class="color-row" id="logo-color-row" style="display:none">
+        <span class="color-name">LOGO</span>
+        <div class="color-right">
+          <span class="hex-val" id="logo-hex">#ccaaaa</span>
+          <input type="color" id="logo-picker" value="#ccaaaa">
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGO controls (only in logo-only mode) -->
+    <div id="logo-controls">
+      <div class="section-label">LOGO 样式</div>
+
+      <!-- Style toggle: 线稿 / 实心 -->
+      <div class="style-toggle">
+        <button class="style-btn active" id="btn-outline">线稿</button>
+        <button class="style-btn"        id="btn-filled">实心</button>
+      </div>
+
+      <!-- Size slider -->
+      <div class="slider-row">
+        <span class="slider-name">大小</span>
+        <input type="range" id="logo-size" min="20" max="85" value="55">
+        <span class="slider-val" id="logo-size-val">55%</span>
+      </div>
+
+      <!-- Vertical position slider -->
+      <div class="slider-row">
+        <span class="slider-name">位置</span>
+        <input type="range" id="logo-pos" min="20" max="80" value="50">
+        <span class="slider-val" id="logo-pos-val">居中</span>
+      </div>
+    </div>
+
+    <!-- Gallery -->
+    <div>
+      <div class="section-label">贴图</div>
+      <div class="gallery-grid" id="gallery"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ── Outline LOGO (Asset 2.svg, viewBox 0 0 264.32 251.38) ──
+  const OUTLINE_PTS = [
+    "33.74 160.56 33.74 212.3 82.95 248.05 132.16 232.06 181.37 248.05 230.58 212.3 230.58 160.56 260.99 118.7 242.19 60.85 192.98 44.86 162.57 3 101.74 3 71.33 44.86 22.12 60.85 3.33 118.7 33.74 160.56",
+    "44.61 120.53 57.4 81.16 90.63 70.36 111.17 42.09 153.14 42.09 173.68 70.36 206.91 81.16 219.88 121.08 199.35 149.35 199.35 184.28 165.39 208.96 132.16 198.16 98.93 208.96 98.46 208.62 64.97 184.28 64.97 149.35 44.43 121.08 44.61 120.53",
+    "121.17 113.7 143.15 113.7 149.93 134.61 132.16 147.52 114.38 134.58 121.17 113.7",
+    "91.49 101.19 109.48 95.35 120.59 80.05 143.73 80.05 154.84 95.35 172.83 101.19 179.98 123.2 168.86 138.49 168.86 157.4 150.14 171 132.16 165.16 114.18 171 95.46 157.4 95.46 138.49 84.34 123.2 91.49 101.19"
+  ];
+
+  // ── Filled LOGO (实心logo.svg paths, tight viewBox "188 317 217 208") ──
+  //   Outermost path spans approx x=201–393, y=330–513 in the 595.3×841.9 space.
+  //   viewBox "188 317 217 208" crops tightly around those bounds (+12px padding).
+  const FILLED_PATHS = [
+    "M223.8,447.6v38.6l36.7,26.7,36.7-11.9,36.7,11.9,36.7-26.7v-38.6l22.7-31.2-14-43.2-36.7-11.9-22.7-31.2h-45.4l-22.7,31.2-36.7,11.9-14,43.2,22.7,31.2ZM232,418.5l9.5-29.4,24.8-8.1,15.3-21.1h31.3l15.3,21.1,24.8,8.1,9.7,29.8-15.3,21.1v26.1l-25.3,18.4-24.8-8.1-24.8,8.1-.3-.3-25-18.2v-26.1l-15.3-21.1v-.4Z",
+    "M271.6,445.9l12.6,9.1,13.1-4.3,13.1,4.3,12.6-9.1v-13.8l8.1-11.2-4.8-14.8-13.1-4.3-8.1-11.2h-15.5l-8.1,11.2-13.1,4.3-4.8,14.8,8.1,11.2v13.8ZM289.1,412.4h16.4s5.1,15.6,5.1,15.6l-13.3,9.6-13.3-9.7,5.1-15.6Z",
+    "M248.8,465.2l23.9,17.4,24.5-8,24.5,8,23.9-17.4v-25.7l15.1-20.8-9.1-28.1-24.5-8-15.1-20.8h-29.6l-15.1,20.8-24.5,8-9.1,28.1,15.1,20.8v25.7ZM266.9,404.8l13.4-4.4,8.3-11.4h17.3l8.3,11.4,13.4,4.4,5.3,16.4-8.3,11.4v14.1l-14,10.1-13.4-4.4-13.4,4.4-14-10.1v-14.1l-8.3-11.4,5.3-16.4Z"
+  ];
+
+  // Build the LOGO SVG string
+  function makeLogo(color, style) {
+    if (style === 'outline') {
+      const polys = OUTLINE_PTS.map(p =>
+        `<polygon points="${p}" fill="none"
+          stroke="${color}" stroke-width="6" stroke-miterlimit="10"/>`
+      ).join('');
+      return `<svg viewBox="0 0 264.32 251.38" xmlns="http://www.w3.org/2000/svg">${polys}</svg>`;
+    } else {
+      const paths = FILLED_PATHS.map(d => `<path fill="${color}" d="${d}"/>`).join('');
+      // viewBox crops tightly to the filled logo's bounding box
+      return `<svg viewBox="188 317 217 208" xmlns="http://www.w3.org/2000/svg">${paths}</svg>`;
+    }
+  }
+
+  // ── State ──
+  let logoColor  = '#ccaaaa';
+  let logoStyle  = 'outline';  // 'outline' | 'filled'
+  let logoSize   = 55;         // % width of face div
+  let logoPos    = 50;         // % top position within face div (50 = center)
+
+  // ── Render LOGO ──
+  function renderLogo() {
+    const layer = document.getElementById('logo-layer');
+    layer.innerHTML = makeLogo(logoColor, logoStyle);
+    const svg = layer.querySelector('svg');
+    if (svg) {
+      svg.style.position  = 'absolute';
+      svg.style.left      = '50%';
+      svg.style.top       = logoPos + '%';
+      svg.style.transform = 'translate(-50%, -50%)';
+      svg.style.width     = logoSize + '%';
+      svg.style.height    = 'auto';
+    }
+  }
+
+  // ── Color helpers ──
+  function hexToRgb(h) {
+    const n = parseInt(h.slice(1),16);
+    return [(n>>16)&255,(n>>8)&255,n&255];
+  }
+  function rgbToHex(r,g,b) {
+    return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+  }
+  function dim(hex,f) { const [r,g,b]=hexToRgb(hex); return rgbToHex(r*f,g*f,b*f); }
+
+  function applyBody(hex) {
+    document.getElementById('b-front').setAttribute('fill', hex);
+    document.getElementById('b-face').setAttribute('fill',  hex);
+    document.getElementById('b-right').setAttribute('fill', dim(hex,0.80));
+    document.getElementById('b-left').setAttribute('fill',  dim(hex,0.80));
+    document.getElementById('b-top').setAttribute('fill',   dim(hex,0.92));
+    document.getElementById('body-hex').textContent = hex;
+  }
+  function applyPump(hex) {
+    document.querySelectorAll('#pump-group rect').forEach(el=>el.setAttribute('fill',hex));
+    document.getElementById('pump-hex').textContent = hex;
+  }
+
+  document.getElementById('body-picker').addEventListener('input', e=>applyBody(e.target.value));
+  document.getElementById('pump-picker').addEventListener('input', e=>applyPump(e.target.value));
+  document.getElementById('logo-picker').addEventListener('input', e=>{
+    logoColor = e.target.value;
+    document.getElementById('logo-hex').textContent = e.target.value;
+    renderLogo();
+  });
+
+  // ── Logo style buttons ──
+  document.getElementById('btn-outline').addEventListener('click', ()=>{
+    logoStyle = 'outline';
+    document.getElementById('btn-outline').classList.add('active');
+    document.getElementById('btn-filled').classList.remove('active');
+    renderLogo();
+  });
+  document.getElementById('btn-filled').addEventListener('click', ()=>{
+    logoStyle = 'filled';
+    document.getElementById('btn-filled').classList.add('active');
+    document.getElementById('btn-outline').classList.remove('active');
+    renderLogo();
+  });
+
+  // ── Logo sliders ──
+  document.getElementById('logo-size').addEventListener('input', e=>{
+    logoSize = +e.target.value;
+    document.getElementById('logo-size-val').textContent = logoSize + '%';
+    renderLogo();
+  });
+  document.getElementById('logo-pos').addEventListener('input', e=>{
+    logoPos = +e.target.value;
+    const label = logoPos === 50 ? '居中'
+                : logoPos < 50  ? '偏上'
+                :                  '偏下';
+    document.getElementById('logo-pos-val').textContent = label;
+    renderLogo();
+  });
+
+  // ── Mode switching ──
+  function showLabel(src) {
+    document.getElementById('label-img').src = src;
+    document.getElementById('label-img').style.display  = 'block';
+    document.getElementById('logo-layer').style.display = 'none';
+    document.getElementById('logo-color-row').style.display = 'none';
+    document.getElementById('logo-controls').style.display  = 'none';
+  }
+
+  function showLogoOnly() {
+    document.getElementById('label-img').style.display  = 'none';
+    document.getElementById('logo-layer').style.display = 'block';
+    document.getElementById('logo-color-row').style.display = 'flex';
+    document.getElementById('logo-controls').style.display  = 'flex';
+    renderLogo();
+  }
+
+  // ── Gallery ──
+  const gallery = document.getElementById('gallery');
+
+  // "纯LOGO" tile
+  const logoTile = document.createElement('div');
+  logoTile.className = 'thumb-wrap thumb-logo';
+  logoTile.innerHTML = `${makeLogo('#555','outline')}<span class="thumb-logo-label">纯LOGO</span>`;
+  logoTile.addEventListener('click', ()=>{
+    document.querySelectorAll('.thumb-wrap').forEach(w=>w.classList.remove('active'));
+    logoTile.classList.add('active');
+    showLogoOnly();
+  });
+  gallery.appendChild(logoTile);
+
+  // Label tiles 1–10
+  for (let i = 1; i <= 10; i++) {
+    const wrap = document.createElement('div');
+    wrap.className = 'thumb-wrap' + (i===1 ? ' active' : '');
+    wrap.innerHTML = `<img src="labels/${i}.png" alt="贴图${i}">
+                      <span class="thumb-num">${i}</span>`;
+    wrap.addEventListener('click', ()=>{
+      document.querySelectorAll('.thumb-wrap').forEach(w=>w.classList.remove('active'));
+      wrap.classList.add('active');
+      showLabel(`labels/${i}.png`);
+    });
+    gallery.appendChild(wrap);
+  }
+</script>
+
+</body>
+</html>
