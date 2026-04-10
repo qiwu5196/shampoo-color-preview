@@ -92,11 +92,13 @@
       border-radius: 12px;
       padding: 14px;
       min-height: 0;
+      flex: 0 0 auto;
     }
     .gallery-panel {
       display: flex;
       flex-direction: column;
       min-height: 0;
+      flex: 1 1 0;
     }
     .gallery-scroll {
       overflow-y: auto;
@@ -164,7 +166,12 @@
       background: var(--accent); border-radius: 50%;
     }
 
-    #logo-controls { display: none; flex-direction: column; gap: 0; }
+    #logo-controls {
+      display: none;
+      flex-direction: column;
+      gap: 0;
+      flex-shrink: 0;
+    }
 
     /* Gallery */
     .gallery-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; }
@@ -300,7 +307,7 @@
       </div>
     </div>
     <div class="panel-block gallery-panel">
-      <div class="section-label">材质贴图 <span style="font-weight:400;text-transform:none;letter-spacing:0;color:#bbb;font-size:10px;">可叠加 LOGO</span></div>
+      <div class="section-label">材质贴图 <span style="font-weight:400;text-transform:none;letter-spacing:0;color:#bbb;font-size:10px;">可叠加 LOGO，需设定好LOGO位置大小</span></div>
       <div class="gallery-scroll">
         <div class="gallery-grid" id="gallery-texture"></div>
       </div>
