@@ -208,17 +208,22 @@
       .main {
         flex-direction: column;
         height: auto;
+        overflow-x: hidden;
       }
       .viewer {
         position: relative;
         top: auto;
+        flex: 0 0 auto;
+        display: block;
         height: auto;
-        min-height: 44vh;
-        padding: 16px;
+        min-height: 0;
+        padding: 16px 16px 10px;
         overflow: visible;
       }
       .bottle-container {
-        max-width: 210px;
+        width: min(68vw, 220px);
+        max-width: none;
+        margin: 0 auto;
       }
       .controls {
         width: 100%;
